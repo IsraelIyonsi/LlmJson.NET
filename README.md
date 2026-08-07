@@ -187,6 +187,7 @@ Anything invalid beyond repair throws `LlmJsonException`, a sealed subclass of `
 - Lone UTF-16 surrogates are never emitted. JavaScript's `JSON.parse` tolerates them; `System.Text.Json` (correctly, per RFC 8259) does not, so a string cut mid-surrogate-pair or mid-`\uXXXX` escape is truncated at the last cleanly decodable character.
 - A number cut right after its decimal point (`12.`) yields `12`. The npm parser drops the value entirely there; keeping the integer part preserves monotonically growing streaming snapshots.
 - Uppercase exponent markers (`1.5E+`) are trimmed like lowercase ones; the npm parser only handles lowercase.
+- Missing commas between elements or members are tolerated: `[1 2 3]` parses to `[1,2,3]` and `{"a":1 "b":2}` to `{"a":1,"b":2}`, where npm partial-json yields an empty `[]` / `{}`. This is additional recovery and the result is always valid JSON.
 
 ## Limitations
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -6,6 +7,24 @@ namespace LlmJson.Tests;
 
 internal static class TestSupport
 {
+    internal static void InCulture(string cultureName, Action body)
+    {
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
+        CultureInfo originalUiCulture = CultureInfo.CurrentUICulture;
+        var culture = new CultureInfo(cultureName);
+        try
+        {
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = culture;
+            body();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+            CultureInfo.CurrentUICulture = originalUiCulture;
+        }
+    }
+
     internal static void AssertJsonEqual(string expectedJson, JsonElement actual)
     {
         JsonNode? expectedNode = JsonNode.Parse(expectedJson);

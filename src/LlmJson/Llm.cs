@@ -67,13 +67,18 @@ public static class Llm
     /// <param name="anything">Raw model output: prose, fenced blocks, dirty JSON, truncated JSON, or any mix.</param>
     /// <param name="serializerOptions">Serializer options used to bind the coerced JSON to <typeparamref name="T"/>.</param>
     /// <returns>The deserialized value.</returns>
+    /// <remarks>
+    /// The serializer nesting limit is aligned with <see cref="PartialOptions.Default"/>'s depth so it can
+    /// bind whatever coercion produced. An explicit <see cref="JsonSerializerOptions.MaxDepth"/> wins;
+    /// System.Text.Json reports an unset limit as 0, which is treated as unset and filled from the default depth.
+    /// </remarks>
     /// <exception cref="ArgumentNullException">When <paramref name="anything"/> is null.</exception>
     /// <exception cref="LlmJsonException">When no coercible JSON value is found.</exception>
     /// <exception cref="JsonException">When the coerced JSON does not bind to <typeparamref name="T"/>.</exception>
     public static T? CoerceTo<T>(string anything, JsonSerializerOptions? serializerOptions = null)
     {
         ArgumentNullException.ThrowIfNull(anything);
-        return JsonSerializer.Deserialize<T>(CoerceText(anything), serializerOptions);
+        return JsonSerializer.Deserialize<T>(CoerceText(anything), SerializerDepth.Align(serializerOptions, PartialOptions.DefaultMaxDepth));
     }
 
     private static string CoerceText(string anything)

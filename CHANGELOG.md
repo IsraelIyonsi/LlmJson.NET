@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-08-07
+
+### Fixed
+
+- `MaxDepth` is now forwarded to the serializer in `PartialJson.Deserialize<T>` and `Llm.CoerceTo<T>`, so a structure deep enough for `Parse` to accept under a raised `PartialOptions.MaxDepth` also deserializes instead of throwing a `JsonException` at the System.Text.Json default of 64. An explicitly set `serializerOptions.MaxDepth` still wins; System.Text.Json reports an unset limit as 0, which is treated as unset and filled from the partial depth.
+
+### Added
+
+- Culture regression tests: `Deserialize<T>` and `CoerceTo<T>` are exercised under `tr-TR` and `de-DE` for doubles, decimals, a truncated exponent, `DateTime`, case-insensitive name-based enums (no Turkish-I bug), and case-insensitive property binding.
+- Documented that `PartialJson.Parse` tolerates missing commas between elements and members (`[1 2 3]`, `{"a":1 "b":2}`), additional recovery beyond the npm libraries.
+
 ## [0.1.0] - 2026-08-04
 
 ### Added

@@ -54,6 +54,12 @@ public static class PartialJson
     /// <param name="serializerOptions">Serializer options used to bind the snapshot to <typeparamref name="T"/>.</param>
     /// <param name="options">Completion options; null uses <see cref="PartialOptions.Default"/>.</param>
     /// <returns>The deserialized snapshot.</returns>
+    /// <remarks>
+    /// The serializer nesting limit is aligned with <see cref="PartialOptions.MaxDepth"/> so a structure
+    /// deep enough for <see cref="Parse"/> to accept also binds here. An explicit
+    /// <see cref="JsonSerializerOptions.MaxDepth"/> wins; System.Text.Json reports an unset limit as 0,
+    /// which is treated as unset and filled from <see cref="PartialOptions.MaxDepth"/>.
+    /// </remarks>
     /// <exception cref="ArgumentNullException">When <paramref name="truncatedJson"/> is null.</exception>
     /// <exception cref="LlmJsonException">When no snapshot can be produced under the active flags.</exception>
     /// <exception cref="JsonException">When the snapshot does not bind to <typeparamref name="T"/>.</exception>
@@ -62,6 +68,6 @@ public static class PartialJson
         ArgumentNullException.ThrowIfNull(truncatedJson);
         PartialOptions effective = options ?? PartialOptions.Default;
         string completed = PartialCompleter.Complete(truncatedJson, effective);
-        return JsonSerializer.Deserialize<T>(completed, serializerOptions);
+        return JsonSerializer.Deserialize<T>(completed, SerializerDepth.Align(serializerOptions, effective.MaxDepth));
     }
 }
