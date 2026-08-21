@@ -81,6 +81,27 @@ public static class Llm
         return JsonSerializer.Deserialize<T>(CoerceText(anything), SerializerDepth.Align(serializerOptions, PartialOptions.DefaultMaxDepth));
     }
 
+    /// <summary>Attempts to coerce arbitrary LLM output and bind the result to <typeparamref name="T"/> without throwing.</summary>
+    /// <typeparam name="T">The target type; properties missing from a truncated tail keep their default values.</typeparam>
+    /// <param name="anything">Raw model output: prose, fenced blocks, dirty JSON, truncated JSON, or any mix.</param>
+    /// <param name="result">The bound value when successful; default otherwise. May legitimately be null on success when the coerced JSON is <c>null</c>.</param>
+    /// <param name="serializerOptions">Serializer options used to bind the coerced JSON to <typeparamref name="T"/>.</param>
+    /// <returns>True when a JSON value was coerced and bound to <typeparamref name="T"/>; false when no coercible JSON value is found or the coerced JSON does not bind.</returns>
+    /// <exception cref="ArgumentNullException">When <paramref name="anything"/> is null.</exception>
+    public static bool TryCoerceTo<T>(string anything, out T? result, JsonSerializerOptions? serializerOptions = null)
+    {
+        try
+        {
+            result = CoerceTo<T>(anything, serializerOptions);
+            return true;
+        }
+        catch (JsonException)
+        {
+            result = default;
+            return false;
+        }
+    }
+
     private static string CoerceText(string anything)
     {
         LlmJsonException? lastFailure = null;

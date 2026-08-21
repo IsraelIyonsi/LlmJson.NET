@@ -69,6 +69,59 @@ public class CoerceTests
     }
 
     [Fact]
+    public void TryCoerceToBindsARecordFromMessyInput()
+    {
+        string raw = """
+            Sure! Here's my analysis:
+
+            ```json
+            {'label': 'positive', 'confidence': 0.87, 'reasons': ['tone', 'word choice',]}
+            ```
+            """;
+        Assert.True(Llm.TryCoerceTo(raw, out Verdict? verdict, CaseInsensitive));
+        Assert.NotNull(verdict);
+        Assert.Equal("positive", verdict.Label);
+        Assert.Equal(0.87, verdict.Confidence);
+        Assert.Equal(["tone", "word choice"], verdict.Reasons);
+    }
+
+    [Fact]
+    public void TryCoerceToBindsAPrimitive()
+    {
+        Assert.True(Llm.TryCoerceTo("42", out int score));
+        Assert.Equal(42, score);
+    }
+
+    [Fact]
+    public void TryCoerceToReturnsFalseAndDefaultForProse()
+    {
+        Assert.False(Llm.TryCoerceTo("nothing to see here", out Verdict? verdict, CaseInsensitive));
+        Assert.Null(verdict);
+    }
+
+    [Fact]
+    public void TryCoerceToReturnsFalseAndDefaultForPrimitiveTarget()
+    {
+        Assert.False(Llm.TryCoerceTo("nothing to see here", out int score));
+        Assert.Equal(0, score);
+    }
+
+    [Fact]
+    public void TryCoerceToThrowsOnNullArgument()
+    {
+        Assert.Throws<ArgumentNullException>(() => Llm.TryCoerceTo<Verdict>(null!, out _, CaseInsensitive));
+    }
+
+    [Fact]
+    public void TryCoerceToMatchesCoerceToWhenItSucceeds()
+    {
+        string raw = "answer: ```{'label': 'neutral', 'confidence': 0.5, 'reasons': ['balanced']}```";
+        Assert.True(Llm.TryCoerceTo(raw, out Verdict? tried, CaseInsensitive));
+        Verdict? thrown = Llm.CoerceTo<Verdict>(raw, CaseInsensitive);
+        Assert.Equal(JsonSerializer.Serialize(thrown), JsonSerializer.Serialize(tried));
+    }
+
+    [Fact]
     public void FencedPayloadWinsOverEarlierProseBraces()
     {
         JsonElement value = Llm.Coerce("Weights {vary} per run.\n```json\n[10, 20, 30]\n```");

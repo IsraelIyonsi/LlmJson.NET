@@ -128,6 +128,7 @@ API:
 | `PartialJson.Parse(string, PartialOptions?)` | Truncated prefix to `JsonElement` snapshot |
 | `PartialJson.TryParse(string?, out JsonElement, PartialOptions?)` | Non-throwing variant |
 | `PartialJson.Deserialize<T>(string, JsonSerializerOptions?, PartialOptions?)` | Snapshot bound to `T`; the missing tail keeps default values |
+| `PartialJson.TryDeserialize<T>(string, out T?, JsonSerializerOptions?, PartialOptions?)` | Non-throwing typed variant; false when no snapshot binds |
 
 `PartialOptions` carries the `Allow` flags (default `Allow.All`) and `MaxDepth` (default 64, the `System.Text.Json` default; configurable up to 1,000,000, and deeper input is cleanly rejected with `LlmJsonException`).
 
@@ -177,9 +178,31 @@ string? json = Llm.ExtractJson("The config is {\"retries\": 3} as discussed.");
 // {"retries": 3}
 ```
 
+## Safe parsing (never throws)
+
+Both typed terminals have a non-throwing twin that returns `false` instead of raising when the input cannot be coerced, completed, or bound, following the `Try*` pattern used throughout the library. Use them on any path where model output is untrusted and a `catch` would be noise:
+
+```csharp
+using LlmJson;
+
+if (Llm.TryCoerceTo(rawModelOutput, out Verdict? verdict, new(JsonSerializerDefaults.Web)))
+{
+    // verdict bound successfully
+}
+
+if (PartialJson.TryDeserialize(streamedPrefix, out Verdict? partial, new(JsonSerializerDefaults.Web)))
+{
+    // partial snapshot bound successfully
+}
+
+record Verdict(string? Sentiment, double Confidence, string[]? Reasons);
+```
+
+They return `false` (with `result` set to `default`) for uncoercible or unbindable input and never swallow programmer errors: a null input still throws `ArgumentNullException`, exactly as the throwing twins do.
+
 ## Errors
 
-Anything invalid beyond repair throws `LlmJsonException`, a sealed subclass of `JsonException`, so one existing `catch (JsonException)` handles it. `Try*` variants never throw, including on null input; non-`Try` methods throw `ArgumentNullException` on null.
+Anything invalid beyond repair throws `LlmJsonException`, a sealed subclass of `JsonException`, so one existing `catch (JsonException)` handles it. `Try*` variants never throw on bad content: the untyped `TryParse` / `TryCoerce` / `TryRepair` also return `false` on null input, while the typed `TryCoerceTo<T>` / `TryDeserialize<T>` swallow only parse and bind failures and still throw `ArgumentNullException` on a null input, mirroring their throwing twins. Non-`Try` methods throw `ArgumentNullException` on null.
 
 ## Differences from the npm libraries
 

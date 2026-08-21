@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-08-21
+
+### Added
+
+- `Llm.TryCoerceTo<T>` and `PartialJson.TryDeserialize<T>`: non-throwing twins of `Llm.CoerceTo<T>` and `PartialJson.Deserialize<T>`. Each returns `false` with `result` set to `default` when the input cannot be coerced, completed, or bound to `T`, closing the asymmetry where only the two typed terminals still threw. They catch only `JsonException` (which `LlmJsonException` derives from), so a null input still throws `ArgumentNullException` like the throwing twins, and unrelated programmer errors are never swallowed. Purely additive overloads; no existing member changed.
+
 ## [0.1.1] - 2026-08-07
 
 ### Fixed
